@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Htal — Phone AI Studio (Zero Cost + Voice A + Video)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #334155;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .brand { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+    h1 { font-size: 1.45rem; margin: 0; letter-spacing: 0.02em; }
+    .badge {
+      font-size: 0.75rem;
+      color: #062033;
+      background: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%;
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.95rem;
+      margin-bottom: 10px;
+    }
+    textarea { min-height: 84px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .btn-primary { background: var(--accent); color: #062033; width: 100%; }
+    .btn-sec { background: #334155; color: var(--text); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .out {
+      white-space: pre-wrap;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      min-height: 160px;
+      font-size: 0.95rem;
+    }
+    .status { font-size: 0.82rem; color: var(--ok); margin-top: 6px; }
+    .status.warn { color: var(--warn); }
+    video {
+      width: 100%;
+      max-height: 360px;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 10px;
+      display: none;
+    }
+    @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <h1>Htal</h1>
+      <span class="badge">UNLIMITED FREE</span>
+    </div>
+    <div class="sub">ဖုန်းတစ်လုံးတည်းနဲ့ ငွေ 0 ကျပ် — Generator + Browser TTS (Path A) + 9:16 Slide Video</div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label>Mode</label>
+          <select id="mode">
+            <option value="offline">Free Offline Engine (Key မလို)</option>
+            <option value="gemini">Gemini API (Free Tier Key ရှိရင်)</option>
+          </select>
+        </div>
+        <div>
+          <label>Format</label>
+          <select id="format">
+            <option value="hooks">Viral Hooks (5 ခု)</option>
+            <option value="post">Facebook / TikTok Post</option>
+            <option value="script">Short Video Script (30s)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="apiBox" style="display:none;">
+        <label>Gemini API Key (ဖုန်းထဲမှာပဲ သိမ်းမယ်)</label>
+        <input id="apiKey" type="password" placeholder="AIza..." />
+      </div>
+
+      <label>Topic / ခေါင်းစဉ်</label>
+      <input id="topic" placeholder="ဥပမာ - ငွေမရှိဘဲ ဖုန်းနဲ့ skill သင်နည်း" />
+
+      <label>Tone / လေသံ</label>
+      <select id="tone">
+        <option value="direct">တည့်တိုးနဲ့ လက်တွေ့ကျ</option>
+        <option value="story">ဇာတ်လမ်းဆန်ဆန်</option>
+        <option value="bold">ပြတ်သားပြီး ဆွဲဆောင်မှုရှိ</option>
+      </select>
+
+      <label>Custom Rule (ကိုယ့် Style မှတ်စု)</label>
+      <textarea id="rule" placeholder="ဥပမာ - အပိုစကားမသုံးနဲ့၊ bullet နဲ့ ခွဲရေးပါ"></textarea>
+
+      <button class="btn-primary" id="genBtn">Htal နဲ့ Generate လုပ်မယ်</button>
+      <div class="status" id="status">Htal အဆင်သင့်ဖြစ်ပါပြီ။</div>
+    </div>
+
+    <div class="card">
+      <label>Output</label>
+      <div class="out" id="output">ရလဒ် ဒီမှာ ထွက်လာပါမယ်။</div>
+
+      <div class="actions">
+        <button class="btn-sec" id="copyBtn">Copy</button>
+        <button class="btn-sec" id="speakBtn">အသံထွက်ဖတ်ပြမယ်</button>
+        <button class="btn-sec" id="stopSpeakBtn">ရပ်မယ်</button>
+        <button class="btn-sec" id="videoBtn">ဗီဒီယိုထုတ်မယ် (WebM)</button>
+        <button class="btn-sec" id="clearVidBtn">Preview / RAM ရှင်းမယ်</button>
+        <button class="btn-sec" id="savePresetBtn">Preset သိမ်းမယ်</button>
+        <button class="btn-sec" id="loadPresetBtn">Preset ပြန်ခေါ်မယ်</button>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <div>
+          <label>Video Quality (Resolution)</label>
+          <select id="vidRes">
+            <option value="720x1280">720p HD (Phone Safe - Recommended)</option>
+            <option value="1080x1920">1080p Full HD (High / Heavy)</option>
+          </select>
+        </div>
+        <div>
+          <label>Encoding Quality (Bitrate)</label>
+          <select id="vidBitrate">
+            <option value="2500000">Balanced (2.5 Mbps)</option>
+            <option value="6000000">High (6 Mbps)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>Slide Duration (Seconds)</label>
+          <select id="vidSec">
+            <option value="1.5">1.5 sec / slide</option>
+            <option value="3" selected>3 sec / slide</option>
+            <option value="5">5 sec / slide</option>
+            <option value="8">8 sec / slide (Max per slide)</option>
+          </select>
+        </div>
+        <div>
+          <label>Max Slides (Safe Cap)</label>
+          <select id="vidMaxSlides">
+            <option value="5">5 slides</option>
+            <option value="8" selected>8 slides</option>
+            <option value="12">12 slides (Longest)</option>
+          </select>
+        </div>
+      </div>
+
+      <a id="downloadLink" download="htal-slide.webm" style="display:none; margin-top:8px; color:#38bdf8; font-size:0.9rem;">
+        Htal ဗီဒီယိုဖိုင် Download ဆွဲရန်
+      </a>
+      <video id="videoPreview" controls playsinline></video>
+
+      <div class="status" id="vidCounter">Htal Unlimited Free Mode: 0 ဗီဒီယို ထုတ်ပြီး (0 ကျပ် / Limit မရှိ)</div>
+
+      <label style="margin-top:10px;">Phone TTS Voice (Auto-detect Myanmar if available)</label>
+      <select id="voiceSelect">
+        <option value="">(Auto Voice)</option>
+      </select>
+    </div>
+  </div>
+
+  <canvas id="videoCanvas" width="720" height="1280" style="display:none;"></canvas>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    const modeEl = el("mode");
+    const apiBox = el("apiBox");
+    const apiKeyEl = el("apiKey");
+    const voiceSelect = el("voiceSelect");
+
+    function setStatus(msg, isWarn = false) {
+      const s = el("status");
+      s.textContent = msg;
+      s.className = isWarn ? "status warn" : "status";
+    }
+
+    // Load saved local settings
+    const saved = JSON.parse(localStorage.getItem("htal_preset") || "{}");
+    if (saved.mode) modeEl.value = saved.mode;
+    if (saved.apiKey) apiKeyEl.value = saved.apiKey;
+    if (saved.tone) el("tone").value = saved.tone;
+    if (saved.rule) el("rule").value = saved.rule;
+    apiBox.style.display = modeEl.value === "gemini" ? "block" : "none";
+
+    modeEl.addEventListener("change", () => {
+      apiBox.style.display = modeEl.value === "gemini" ? "block" : "none";
+    });
+
+    function offlineGenerate(topic, format, tone, rule) {
+      const t = topic.trim() || "ဒီအကြောင်းအရာ";
+      const tonePrefix = tone === "bold"
+        ? "လူအများစု မသိသေးတဲ့ အမှန်တရား — "
+        : tone === "story"
+        ? "တစ်ချိန်က ကျွန်တော်လည်း ဒီလိုပဲ ထင်ခဲ့တာ — "
+        : "လက်တွေ့အကျဆုံး အချက် — ";
+
+      if (format === "hooks") {
+        return [
+          `1. ${tonePrefix}${t} ကို အစကတည်းက မှန်မှန်လုပ်ရင် ဘာဖြစ်မလဲ။`,
+          `2. ${t} အကြောင်း ဒီ (၃) ချက်ကို မသိသေးရင် အချိန်ကုန်နိုင်တယ်။`,
+          `3. ငွေမရှိဘဲ ${t} ကို စတင်နိုင်တဲ့ လမ်းကြောင်း။`,
+          `4. ${t} မှာ လူတွေ အမှားများဆုံး အချက်က ဘာလဲ။`,
+          `5. ဖုန်းတစ်လုံးတည်းနဲ့ ${t} ကို ဒီနေ့ပဲ စလိုက်ပါ။`
+        ].join("\n") + (rule ? `\n\n[Rule: ${rule}]` : "");
+      }
+
+      if (format === "script") {
+        return [
+          `[0-5s Hook] ${tonePrefix}${t}`,
+          `[5-18s Body] အဓိက အချက် (၂) ခုကိုပဲ အာရုံစိုက်ပါ။ (၁) အခြေခံကို အရင်ခိုင်အောင်လုပ်၊ (၂) နေ့စဉ် အနည်းငယ် ဆက်လုပ်။`,
+          `[18-25s Proof] အစပိုင်းမှာ ပြီးပြည့်စုံဖို့ မလိုပါဘူး၊ အလုပ်ဖြစ်တဲ့ version တစ်ခု ထွက်လာဖို့ပဲ လိုတယ်။`,
+          `[25-30s CTA] ကိုယ့်အတွေ့အကြုံကို comment မှာ မျှဝေပေးပါ။`,
+          rule ? `[Rule: ${rule}]` : ""
+        ].filter(Boolean).join("\n\n");
+      }
+
+      return [
+        `${tonePrefix}${t}`,
+        "",
+        "• အဆင့် (၁): အကြီးကြီး မစဉ်းစားဘဲ အသေးဆုံး version တစ်ခုကို အရင်လုပ်ပါ။",
+        "• အဆင့် (၂): ကိုယ့်စည်းမျဉ်းနဲ့ ကိုက်မကိုက် စစ်ဆေးပါ။",
+        "• အဆင့် (၃): အမှားပြင်ပြီး နောက်တစ်ကြိမ် ထပ်တိုးတက်အောင် လုပ်ပါ။",
+        "",
+        rule ? `မှတ်ချက်: ${rule}` : "အခုပဲ တစ်ခု စမ်းလုပ်ကြည့်လိုက်ပါ။"
+      ].join("\n");
+    }
+
+    async function geminiGenerate(apiKey, prompt) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`API error (${res.status}): ${errText.slice(0, 160)}`);
+      }
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "Output မထွက်ပါ။";
+    }
+
+    el("genBtn").addEventListener("click", async () => {
+      const topic = el("topic").value.trim();
+      const format = el("format").value;
+      const tone = el("tone").value;
+      const rule = el("rule").value.trim();
+      const mode = modeEl.value;
+
+      if (!topic) {
+        setStatus("Topic အရင်ထည့်ပေးပါ။", true);
+        return;
+      }
+
+      setStatus("Htal generate လုပ်နေပါတယ်...");
+      try {
+        if (mode === "gemini") {
+          const key = apiKeyEl.value.trim();
+          if (!key) throw new Error("Gemini API Key ထည့်ပေးပါ (သို့) Offline Engine ပြောင်းသုံးပါ။");
+          const prompt = [
+            "မြန်မာဘာသာနဲ့ အဖြေပေးပါ။",
+            `Format: ${format}`,
+            `Tone: ${tone}`,
+            rule ? `Custom Rule: ${rule}` : "",
+            `Topic: ${topic}`
+          ].filter(Boolean).join("\n");
+          el("output").textContent = await geminiGenerate(key, prompt);
+          setStatus("Gemini API နဲ့ ပြီးပါပြီ။");
+        } else {
+          el("output").textContent = offlineGenerate(topic, format, tone, rule);
+          setStatus("Offline Engine နဲ့ ပြီးပါပြီ (0 ကျပ်)။");
+        }
+      } catch (e) {
+        el("output").textContent = offlineGenerate(topic, format, tone, rule);
+        setStatus(`${e.message} — Fallback Offline Engine နဲ့ ထုတ်ပေးထားတယ်။`, true);
+      }
+    });
+
+    el("copyBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(el("output").textContent);
+      setStatus("Copy ကူးပြီးပါပြီ။");
+    });
+
+    el("savePresetBtn").addEventListener("click", () => {
+      const payload = {
+        mode: modeEl.value,
+        apiKey: apiKeyEl.value.trim(),
+        tone: el("tone").value,
+        rule: el("rule").value.trim()
+      };
+      localStorage.setItem("htal_preset", JSON.stringify(payload));
+      setStatus("Htal preset ကို ဖုန်းထဲမှာ သိမ်းပြီးပါပြီ။");
+    });
+
+    el("loadPresetBtn").addEventListener("click", () => {
+      const data = JSON.parse(localStorage.getItem("htal_preset") || "{}");
+      if (data.mode) modeEl.value = data.mode;
+      if (data.apiKey) apiKeyEl.value = data.apiKey;
+      if (data.tone) el("tone").value = data.tone;
+      if (data.rule) el("rule").value = data.rule;
+      apiBox.style.display = modeEl.value === "gemini" ? "block" : "none";
+      setStatus("Htal preset ပြန်ခေါ်ပြီးပါပြီ။");
+    });
+
+    // Path A: Browser speechSynthesis TTS with honest fallback
+    let voices = [];
+    let hasMyanmarVoice = false;
+
+    function loadVoices() {
+      if (!("speechSynthesis" in window)) return;
+      voices = speechSynthesis.getVoices();
+      voiceSelect.innerHTML = '<option value="">(Auto Voice)</option>';
+      hasMyanmarVoice = false;
+
+      voices.forEach((v, i) => {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (v.lang.toLowerCase().includes("my")) {
+          opt.selected = true;
+          hasMyanmarVoice = true;
+        }
+        voiceSelect.appendChild(opt);
+      });
+    }
+
+    loadVoices();
+    if ("speechSynthesis" in window) {
+      speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    el("speakBtn").addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) {
+        setStatus("ဒီ browser မှာ TTS မရပါ။", true);
+        return;
+      }
+      const text = el("output").textContent.trim();
+      if (!text) return;
+
+      speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const idx = voiceSelect.value;
+      const chosen = idx !== "" && voices[idx] ? voices[idx] : null;
+
+      if (chosen) {
+        utter.voice = chosen;
+        utter.lang = chosen.lang;
+      } else {
+        utter.lang = "my-MM";
+      }
+
+      utter.onend = () => setStatus("အသံထွက်ဖတ်ပြမှု ပြီးပါပြီ။");
+      utter.onerror = () => setStatus("အသံထွက်မရပါ — ဖုန်း TTS ထဲမှာ Myanmar voice မရှိနိုင်ပါ။", true);
+
+      speechSynthesis.speak(utter);
+      if (!chosen && !hasMyanmarVoice) {
+        setStatus("ဖုန်းမှာ Myanmar TTS voice မတွေ့ပါ — default voice နဲ့ စမ်းဖတ်နေပါတယ်။", true);
+      } else {
+        setStatus("အသံထွက်ဖတ်ပြနေပါတယ်...");
+      }
+    });
+
+    el("stopSpeakBtn").addEventListener("click", () => {
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      setStatus("အသံရပ်လိုက်ပါပြီ။");
+    });
+
+    // Unlimited free counter + RAM cleanup
+    let videoCount = Number(localStorage.getItem("htal_vid_count") || "0");
+    let lastVideoUrl = "";
+
+    function updateVidCounter(extraNote = "") {
+      el("vidCounter").textContent =
+        `Htal Unlimited Free Mode: ${videoCount} ဗီဒီယို ထုတ်ပြီး (0 ကျပ် / Limit မရှိ)` +
+        (extraNote ? ` — ${extraNote}` : "");
+    }
+    updateVidCounter();
+
+    function registerGeneratedVideo(url) {
+      if (lastVideoUrl && lastVideoUrl !== url) {
+        URL.revokeObjectURL(lastVideoUrl);
+      }
+      lastVideoUrl = url;
+      videoCount += 1;
+      localStorage.setItem("htal_vid_count", String(videoCount));
+      updateVidCounter("အသစ်ထုတ်ပြီး");
+    }
+
+    el("clearVidBtn").addEventListener("click", () => {
+      const vid = el("videoPreview");
+      const dl = el("downloadLink");
+      if (lastVideoUrl) {
+        URL.revokeObjectURL(lastVideoUrl);
+        lastVideoUrl = "";
+      }
+      vid.removeAttribute("src");
+      vid.load();
+      vid.style.display = "none";
+      dl.removeAttribute("href");
+      dl.style.display = "none";
+      updateVidCounter("RAM/Preview ရှင်းပြီး");
+    });
+
+    // Canvas 9:16 kinetic slides -> MediaRecorder WebM
+    function wrapLines(ctx, text, maxWidth) {
+      const words = text.split(" ");
+      const lines = [];
+      let current = "";
+      for (const w of words) {
+        const test = current ? `${current} ${w}` : w;
+        if (ctx.measureText(test).width > maxWidth && current) {
+          lines.push(current);
+          current = w;
+        } else {
+          current = test;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    }
+
+    el("videoBtn").addEventListener("click", async () => {
+      const raw = el("output").textContent.trim();
+      if (!raw) {
+        setStatus("ဗီဒီယိုထုတ်ဖို့ Output စာသား အရင်ထုတ်ပါ။", true);
+        return;
+      }
+      if (typeof MediaRecorder === "undefined") {
+        setStatus("ဒီ browser မှာ MediaRecorder မရပါ (Android Chrome မှာ ပိုအဆင်ပြေတယ်)။", true);
+        return;
+      }
+
+      const [w, h] = el("vidRes").value.split("x").map(Number);
+      const bitsPerSecond = Number(el("vidBitrate").value);
+      const secPerSlide = Number(el("vidSec").value);
+      const maxSlides = Number(el("vidMaxSlides").value);
+
+      const canvas = el("videoCanvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+
+      const slides = raw
+        .split(/\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, maxSlides);
+
+      const totalSec = Math.round(slides.length * secPerSlide);
+      if (totalSec > 90) {
+        setStatus(`သတိပေးချက်: စုစုပေါင်း ~${totalSec}s ရှိလို့ ဖုန်း RAM/browser ရပ်သွားနိုင်တယ်။`, true);
+      }
+
+      const mimeTypes = [
+        "video/webm;codecs=vp9",
+        "video/webm;codecs=vp8",
+        "video/webm"
+      ];
+      const mimeType = mimeTypes.find((t) => MediaRecorder.isTypeSupported(t)) || "";
+
+      let recorder;
+      try {
+        const stream = canvas.captureStream(30);
+        const opts = {};
+        if (mimeType) opts.mimeType = mimeType;
+        if (bitsPerSecond) opts.videoBitsPerSecond = bitsPerSecond;
+        recorder = new MediaRecorder(stream, opts);
+      } catch (e) {
+        setStatus("ဗီဒီယို record စမရပါ — ဖုန်း encoder က ဒီ quality ကို မခံနိုင်တာ ဖြစ်နိုင်တယ်။", true);
+        return;
+      }
+
+      const chunks = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+      const done = new Promise((resolve) => {
+        recorder.onstop = resolve;
+      });
+
+      const title = el("topic").value.trim() || "Htal Slide Video";
+      const scale = w / 720;
+      setStatus(`Htal ဗီဒီယို ထုတ်နေပါတယ်... (${w}x${h}, ~${totalSec}s)`);
+      recorder.start();
+
+      for (let i = 0; i < slides.length; i++) {
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(48 * scale, 120 * scale, canvas.width - 96 * scale, canvas.height - 240 * scale);
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = `600 ${Math.round(30 * scale)}px system-ui, sans-serif`;
+        ctx.fillText(`HTAL • Slide ${i + 1} / ${slides.length}`, 88 * scale, 210 * scale);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = `400 ${Math.round(28 * scale)}px system-ui, sans-serif`;
+        ctx.fillText(title.slice(0, 42), 88 * scale, 265 * scale);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = `600 ${Math.round(44 * scale)}px system-ui, sans-serif`;
+        const lines = wrapLines(ctx, slides[i], canvas.width - 176 * scale);
+        let y = 440 * scale;
+        for (const line of lines.slice(0, 9)) {
+          ctx.fillText(line, 88 * scale, y);
+          y += 66 * scale;
+        }
+
+        await new Promise((r) => setTimeout(r, secPerSlide * 1000));
+      }
+
+      recorder.stop();
+      await done;
+
+      const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+      const url = URL.createObjectURL(blob);
+      const vid = el("videoPreview");
+      const dl = el("downloadLink");
+      vid.src = url;
+      vid.style.display = "block";
+      dl.href = url;
+      dl.style.display = "inline-block";
+
+      registerGeneratedVideo(url);
+      setStatus(`Htal ဗီဒီယို ထုတ်ပြီးပါပြီ (${w}x${h}, ~${totalSec}s, 0 ကျပ်)။`);
+    });
+  </script>
+</body>
+</html>
